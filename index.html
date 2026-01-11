@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SEGI4 Quest — Tema Kelas</title>
+  <style>
+    :root{
+      --paper:#fbf7ef;
+      --ink:#202020;
+      --muted:#5b5b5b;
+      --stroke:rgba(0,0,0,.14);
+      --shadow: 0 16px 50px rgba(0,0,0,.18);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    }
+    body{
+      margin:0;
+      color:var(--ink);
+      background:
+        radial-gradient(900px 520px at 20% 0%, rgba(76,175,80,.18), transparent 60%),
+        radial-gradient(900px 520px at 90% 10%, rgba(33,150,243,.16), transparent 60%),
+        linear-gradient(180deg, #fff, #f3f0e8);
+    }
+    .wrap{max-width:1020px;margin:0 auto;padding:14px;}
+    h1{margin:10px 0 6px;font-size:22px}
+    .subtitle{margin:0 0 12px;color:var(--muted);font-size:13px;line-height:1.4}
+    .panel{
+      background: rgba(255,255,255,.78);
+      border: 1px solid var(--stroke);
+      border-radius: 18px;
+      padding: 12px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(6px);
+    }
+    .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;}
+    .chips{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0 0;}
+    .chip{
+      padding:8px 10px;border-radius:999px;
+      background: rgba(255,255,255,.85);
+      border:1px solid var(--stroke);
+      font-size:13px;
+    }
+    .kbd{
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      padding:2px 6px;border-radius:10px;border:1px solid var(--stroke);
+      background:rgba(0,0,0,.04);
+    }
+    canvas{
+      width:100%;
+      height:auto;
+      border-radius: 18px;
+      border: 1px solid var(--stroke);
+      background: #fff;
+      box-shadow: var(--shadow);
+      touch-action:none;
+    }
+    .controls{display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:12px;}
+    .pad{display:grid;grid-template-columns:58px 58px 58px;grid-template-rows:58px 58px 58px;gap:10px;}
+    .btn{
+      user-select:none;-webkit-user-select:none;
+      display:flex;align-items:center;justify-content:center;
+      border-radius:16px;font-weight:900;font-size:18px;
+      border:1px solid var(--stroke);
+      background: linear-gradient(180deg, #fff, #f3f1ea);
+      box-shadow: 0 10px 22px rgba(0,0,0,.10);
+      cursor:pointer;touch-action:manipulation;
+    }
+    .btn:active{transform:scale(.98)}
+    .btn.empty{background:transparent;border:none;box-shadow:none;cursor:default}
+    .btnWide{padding:12px 14px}
+    .btnPrimary{
+      background: linear-gradient(180deg, #1e88e5, #1565c0);
+      color: #fff;
+      border-color: rgba(0,0,0,.10);
+    }
+    .small{font-size:12px;color:var(--muted);line-height:1.35;max-width:560px}
+    .result{display:none;margin-top:10px}
+    .result h3{margin:0 0 6px}
+    .result .grid{display:grid;gap:6px;color:var(--muted)}
+    .result b{color:var(--ink)}
+
+    /* Quiz overlay */
+    .overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:14px;
+      background: rgba(0,0,0,.55);
+      backdrop-filter: blur(6px);
+    }
+    .qCard{
+      width:min(860px, 100%);
+      border-radius:20px;
+      padding:14px;
+      border:1px solid rgba(255,255,255,.25);
+      background: rgba(255,255,255,.92);
+      box-shadow: 0 24px 70px rgba(0,0,0,.28);
+    }
+    .qHead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+    .qHead h2{margin:0;font-size:16px}
+    .tag{
+      padding:6px 10px;border-radius:999px;
+      border:1px solid rgba(0,0,0,.14);
+      background:rgba(0,0,0,.03);
+      font-size:12px;color:#444
+    }
+    .prompt{margin:10px 0 12px;line-height:1.5;color:#111}
+    .choices{display:grid;grid-template-columns:1fr;gap:10px}
+    .choice{
+      padding:12px;border-radius:16px;border:1px solid rgba(0,0,0,.14);
+      background: #fff;
+      cursor:pointer;
+    }
+    .choice:hover{border-color: rgba(0,0,0,.28)}
+    .choice:active{transform:scale(.99)}
+    .choice strong{display:inline-block;min-width:26px}
+    .choice.correct{border-color: rgba(46, 204, 113, .9); box-shadow: 0 0 0 3px rgba(46, 204, 113, .14) inset;}
+    .choice.wrong{border-color: rgba(231, 76, 60, .9); box-shadow: 0 0 0 3px rgba(231, 76, 60, .12) inset;}
+
+    .feedback{display:none;margin-top:12px;padding:10px 12px;border-radius:16px;border:1px solid rgba(0,0,0,.12);
+      background:rgba(0,0,0,.03)
+    }
+    .feedback .line{margin:6px 0}
+    .qFoot{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:12px}
+    .qFoot .left{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .qFoot .right{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .btn2{
+      padding:10px 12px;border-radius:16px;border:1px solid rgba(0,0,0,.14);
+      background:rgba(0,0,0,.03);color:#111;font-weight:900;cursor:pointer;
+    }
+    .btn2.primary{background: linear-gradient(180deg, #1e88e5, #1565c0); color:#fff; border-color: transparent;}
+    .btn2.danger{background: rgba(231, 76, 60, .10)}
+    .muted{color:#555;font-size:12px;line-height:1.35}
+
+    @media (min-width: 860px){
+      .wrap{padding:18px}
+      .choices{grid-template-columns:1fr 1fr}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="row">
+      <div class="panel" style="flex:1;min-width:280px">
+        <h1>SEGI4 Quest — Tema Kelas</h1>
+        <p class="subtitle">Versi map kelas biar terasa “di sekolah”: ada papan tulis, jendela, lantai kelas, dan meja. Jalanin karakter → sentuh terminal nomor → jawab soal.</p>
+        <div class="chips">
+          <div class="chip">Gerak: <span class="kbd">WASD</span>/<span class="kbd">←↑→↓</span> atau tombol layar</div>
+          <div class="chip">+10 benar • −1 nyawa saat salah</div>
+          <div class="chip" id="hudScore">Skor: <b>0</b></div>
+          <div class="chip" id="hudLives">Nyawa: <b>3</b></div>
+          <div class="chip" id="hudDone">Selesai: <b>0/10</b></div>
+        </div>
+      </div>
+
+      <div class="panel" style="min-width:260px;max-width:380px">
+        <div class="small">
+          <div><b>Catatan:</b> Soal #7 dibetulkan (tinggi 6 m → jumlah sisi sejajar 24 m) agar sesuai opsi.</div>
+          <div style="margin-top:6px">Biar anak-anak gak stuck, cukup dekati terminal terdekat.</div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <div class="btn btnWide btnPrimary" id="btnRestart">↻ Restart</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="height:12px"></div>
+    <canvas id="game" width="960" height="540"></canvas>
+
+    <div class="controls">
+      <div class="pad" aria-label="Kontrol arah">
+        <div class="btn empty"></div>
+        <div class="btn" id="btnUp">↑</div>
+        <div class="btn empty"></div>
+        <div class="btn" id="btnLeft">←</div>
+        <div class="btn" id="btnStop">■</div>
+        <div class="btn" id="btnRight">→</div>
+        <div class="btn empty"></div>
+        <div class="btn" id="btnDown">↓</div>
+        <div class="btn empty"></div>
+      </div>
+
+      <div class="panel" style="flex:1;min-width:260px">
+        <div class="small">
+          <b>Goal:</b> Selesaikan 10 terminal. Terminal hijau = sudah benar. <br/>
+          Tips guru: minta siswa screenshot <b>skor akhir</b> sebagai bukti pengerjaan.
+        </div>
+        <div class="result" id="resultBox">
+          <h3>Hasil</h3>
+          <div class="grid" id="resultText"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quiz Overlay -->
+  <div class="overlay" id="quizOverlay">
+    <div class="qCard">
+      <div class="qHead">
+        <h2 id="qHeader">Soal</h2>
+        <div class="tag" id="qTag">Terminal</div>
+      </div>
+
+      <div class="prompt" id="qPrompt"></div>
+
+      <div class="choices">
+        <div class="choice" id="c0"><strong>A.</strong> <span id="t0"></span></div>
+        <div class="choice" id="c1"><strong>B.</strong> <span id="t1"></span></div>
+        <div class="choice" id="c2"><strong>C.</strong> <span id="t2"></span></div>
+        <div class="choice" id="c3"><strong>D.</strong> <span id="t3"></span></div>
+      </div>
+
+      <div class="feedback" id="feedback">
+        <div class="line" id="fbMain"></div>
+        <div class="line muted" id="fbExplain"></div>
+      </div>
+
+      <div class="qFoot">
+        <div class="left">
+          <button class="btn2" id="btnHint">Hint</button>
+          <div class="muted" id="hintText"></div>
+        </div>
+        <div class="right">
+          <button class="btn2 danger" id="btnClose">Tutup</button>
+          <button class="btn2 primary" id="btnNext">Lanjut</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ====== Bank Soal (10 soal) ======
+    const questions = [
+      {prompt:"Bangun datar yang memiliki dua pasang sisi berhadapan sejajar dan sama panjang adalah …",choices:["Trapesium","Layang-layang","Jajar genjang","Belah ketupat"],correct:2,hint1:"Ciri kunci: ada 2 pasang sisi sejajar.",hint2:"Pada jajar genjang, sisi berhadapan sejajar dan sama panjang.",explain:"Jajar genjang memiliki dua pasang sisi berhadapan sejajar dan sama panjang."},
+      {prompt:"“Bangun datar ini memiliki empat sisi sama panjang dan diagonalnya saling tegak lurus.” Bangun datar yang dimaksud adalah …",choices:["Persegi panjang","Jajar genjang","Belah ketupat","Trapesium"],correct:2,hint1:"Cari bangun dengan 4 sisi sama panjang.",hint2:"Diagonal yang saling tegak lurus adalah ciri belah ketupat.",explain:"Belah ketupat memiliki 4 sisi sama panjang dan diagonalnya saling tegak lurus."},
+      {prompt:"Sebuah lapangan berbentuk persegi panjang memiliki panjang 20 m dan lebar 15 m. Luas lapangan tersebut adalah …",choices:["150 m²","300 m²","350 m²","600 m²"],correct:1,hint1:"Luas persegi panjang = p × l.",hint2:"20 × 15 = 300.",explain:"L = 20 × 15 = 300 m²."},
+      {prompt:"Sebuah taman berbentuk trapesium memiliki sisi sejajar masing-masing 14 m dan 10 m serta tinggi 6 m. Langkah yang tepat untuk menentukan luas taman tersebut adalah …",choices:["Menjumlahkan semua sisi lalu dibagi 2","Mengalikan kedua sisi sejajar","Menjumlahkan sisi sejajar, dikalikan tinggi, lalu dibagi 2","Mengalikan sisi sejajar terpanjang dengan tinggi"],correct:2,hint1:"Rumus trapesium: ½(a+b)×t.",hint2:"Jumlah sisi sejajar dulu, kali tinggi, lalu bagi 2.",explain:"Luas trapesium: ½(a+b)×t."},
+      {prompt:"Ana menghitung luas belah ketupat dengan diagonal 12 cm dan 16 cm: L = 12 × 16 = 192 cm². Kesalahan Ana terletak pada …",choices:["Salah memilih rumus","Tidak membagi hasil perkalian dengan 2","Salah mengukur diagonal","Salah menentukan satuan"],correct:1,hint1:"Rumus belah ketupat ada faktor ½.",hint2:"L = ½×d1×d2, jadi hasil perkalian harus dibagi 2.",explain:"Seharusnya L = ½×12×16 = 96 cm². Ana lupa membagi 2."},
+      {prompt:"Sebuah taman sekolah akan dibuat berbentuk persegi dengan luas 64 m². Panjang sisi taman yang tepat adalah …",choices:["6 m","7 m","8 m","9 m"],correct:2,hint1:"Luas persegi = s².",hint2:"s = √64 = 8.",explain:"s = √64 = 8 m."},
+      {prompt:"Sebuah kolam ikan dirancang berbentuk trapesium dengan luas 72 m² dan tinggi 6 m. Jumlah panjang dua sisi sejajar kolam tersebut adalah …",choices:["12 m","18 m","24 m","30 m"],correct:2,hint1:"Gunakan L = ½(a+b)×t.",hint2:"(a+b) = 2L/t = 2×72/6 = 24.",explain:"Jumlah sisi sejajar: (a+b)=2L/t=24 m."},
+      {prompt:"Sebuah hiasan dinding berbentuk layang-layang memiliki luas 120 cm². Jika salah satu diagonalnya 20 cm, maka panjang diagonal lainnya adalah …",choices:["8 cm","12 cm","16 cm","20 cm"],correct:1,hint1:"Layang-layang: L = ½×d1×d2.",hint2:"d2 = 2L/d1 = 240/20 = 12.",explain:"d2 = 12 cm."},
+      {prompt:"Sebuah papan reklame berbentuk jajar genjang memiliki luas 150 m². Jika tinggi papan 10 m, maka panjang alas papan reklame yang mungkin adalah …",choices:["10 m","12 m","15 m","20 m"],correct:2,hint1:"Jajar genjang: L = alas × tinggi.",hint2:"alas = 150/10 = 15.",explain:"alas = 150 ÷ 10 = 15 m."},
+      {prompt:"Sebuah meja belajar berbentuk persegi dengan keliling 96 cm. Panjang sisi meja tersebut adalah …",choices:["20 cm","22 cm","24 cm","26 cm"],correct:2,hint1:"Keliling persegi = 4s.",hint2:"s = 96/4 = 24.",explain:"s = 24 cm."},
+    ];
+
+    // ====== Canvas Game ======
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    const player = { x: 110, y: 420, r: 15, vx: 0, vy: 0, speed: 2.8, bob: 0 };
+    const keys = { up:false, down:false, left:false, right:false };
+    let running = true;
+
+    let score = 0;
+    let lives = 3;
+    let done = Array(questions.length).fill(false);
+    let doneCount = 0;
+
+    const hudScore = document.getElementById("hudScore");
+    const hudLives = document.getElementById("hudLives");
+    const hudDone  = document.getElementById("hudDone");
+    const resultBox = document.getElementById("resultBox");
+    const resultText = document.getElementById("resultText");
+
+    // Quiz overlay elements
+    const overlay = document.getElementById("quizOverlay");
+    const qHeader = document.getElementById("qHeader");
+    const qTag = document.getElementById("qTag");
+    const qPrompt = document.getElementById("qPrompt");
+    const t0 = document.getElementById("t0");
+    const t1 = document.getElementById("t1");
+    const t2 = document.getElementById("t2");
+    const t3 = document.getElementById("t3");
+    const c0 = document.getElementById("c0");
+    const c1 = document.getElementById("c1");
+    const c2 = document.getElementById("c2");
+    const c3 = document.getElementById("c3");
+    const feedback = document.getElementById("feedback");
+    const fbMain = document.getElementById("fbMain");
+    const fbExplain = document.getElementById("fbExplain");
+    const btnHint = document.getElementById("btnHint");
+    const hintText = document.getElementById("hintText");
+    const btnClose = document.getElementById("btnClose");
+    const btnNext = document.getElementById("btnNext");
+
+    // World: walls turned into "meja" (desks) + boundaries
+    const walls = [
+      // boundaries
+      {x: 40, y: 70, w: 880, h: 20},
+      {x: 40, y: 70, w: 20, h: 420},
+      {x: 40, y: 470, w: 880, h: 20},
+      {x: 900, y: 70, w: 20, h: 420},
+
+      // desks blocks
+      {x: 180, y: 150, w: 140, h: 50},
+      {x: 340, y: 150, w: 140, h: 50},
+      {x: 500, y: 150, w: 140, h: 50},
+      {x: 660, y: 150, w: 140, h: 50},
+
+      {x: 180, y: 250, w: 140, h: 50},
+      {x: 340, y: 250, w: 140, h: 50},
+      {x: 500, y: 250, w: 140, h: 50},
+      {x: 660, y: 250, w: 140, h: 50},
+
+      {x: 180, y: 350, w: 140, h: 50},
+      {x: 340, y: 350, w: 140, h: 50},
+      {x: 500, y: 350, w: 140, h: 50},
+      {x: 660, y: 350, w: 140, h: 50},
+    ];
+
+    // terminals as "buku tugas" placed near desks
+    const terminals = [
+      {id:0, x:120, y:120, w:44, h:34},
+      {id:1, x:120, y:430, w:44, h:34},
+      {id:2, x:330, y:110, w:44, h:34},
+      {id:3, x:330, y:430, w:44, h:34},
+      {id:4, x:520, y:110, w:44, h:34},
+      {id:5, x:520, y:430, w:44, h:34},
+      {id:6, x:710, y:110, w:44, h:34},
+      {id:7, x:710, y:430, w:44, h:34},
+      {id:8, x:860-80, y:210, w:44, h:34},
+      {id:9, x:860-80, y:320, w:44, h:34},
+    ];
+
+    // Confetti effect (simple)
+    const confetti = [];
+    function rand(a,b){ return a + Math.random()*(b-a); }
+    function spawnConfetti(x,y,good=true){
+      const n = 32;
+      for(let i=0;i<n;i++){
+        confetti.push({
+          x,y,
+          vx: rand(-3.0,3.0),
+          vy: rand(-6.0,-1.0),
+          g: rand(0.14,0.22),
+          life: rand(34,70),
+          r: rand(2,5),
+          hue: good ? rand(110, 150) : rand(350, 20),
+          a: 1
+        });
+      }
+    }
+
+    function setHUD(){
+      hudScore.innerHTML = `Skor: <b>${score}</b>`;
+      hudLives.innerHTML = `Nyawa: <b>${lives}</b>`;
+      hudDone.innerHTML  = `Selesai: <b>${doneCount}/${questions.length}</b>`;
+    }
+
+    function showResult(){
+      resultBox.style.display = "block";
+      const status = (lives <= 0) ? "Gagal (nyawa habis)" : (doneCount === questions.length ? "Selesai (semua terminal beres)" : "Berjalan");
+      const akurasi = doneCount ? Math.round((score / (doneCount*10)) * 100) : 0;
+      resultText.innerHTML = `
+        <div>Status: <b>${status}</b></div>
+        <div>Skor akhir: <b>${score}</b></div>
+        <div>Terminal selesai: <b>${doneCount}</b> dari <b>${questions.length}</b></div>
+        <div>Akurasi benar (approx): <b>${akurasi}%</b></div>
+        <div><b>Refleksi:</b> 1) Materi segiempat mana yang paling kamu kuasai? 2) Bagian mana yang masih membingungkan?</div>
+      `;
+    }
+
+    function resetGame(){
+      score = 0; lives = 3; done = Array(questions.length).fill(false); doneCount = 0;
+      player.x = 110; player.y = 420;
+      resultBox.style.display = "none";
+      overlay.style.display = "none";
+      activeTerminal = null; answered = false; hintStage = 0;
+      confetti.length = 0;
+      running = true;
+      setHUD();
+    }
+
+    // Collision helpers
+    function clamp(v,a,b){ return Math.max(a, Math.min(b,v)); }
+    function circleRectCollide(cx, cy, r, rect){
+      const nx = clamp(cx, rect.x, rect.x + rect.w);
+      const ny = clamp(cy, rect.y, rect.y + rect.h);
+      const dx = cx - nx, dy = cy - ny;
+      return (dx*dx + dy*dy) <= r*r;
+    }
+    function resolveCircleRect(p, rect){
+      const closestX = clamp(p.x, rect.x, rect.x + rect.w);
+      const closestY = clamp(p.y, rect.y, rect.y + rect.h);
+      let dx = p.x - closestX, dy = p.y - closestY;
+      const dist2 = dx*dx + dy*dy;
+      if (dist2 === 0){ dx = (p.x < rect.x + rect.w/2) ? -1 : 1; dy = (p.y < rect.y + rect.h/2) ? -1 : 1; }
+      const dist = Math.sqrt(dist2 || 1);
+      const overlap = p.r - dist;
+      if (overlap > 0){
+        p.x += (dx/dist) * overlap;
+        p.y += (dy/dist) * overlap;
+      }
+    }
+
+    // Quiz logic
+    let activeTerminal = null;
+    let answered = false;
+    let hintStage = 0;
+
+    function openQuiz(terminalId){
+      if(done[terminalId]) return;
+      activeTerminal = terminalId;
+      const q = questions[terminalId];
+      answered = false; hintStage = 0;
+      hintText.textContent = "";
+      feedback.style.display = "none";
+      [c0,c1,c2,c3].forEach(c => c.classList.remove("correct","wrong"));
+
+      qHeader.textContent = `Soal ${terminalId+1}`;
+      qTag.textContent = `Buku Tugas ${terminalId+1}`;
+      qPrompt.textContent = q.prompt;
+      t0.textContent = q.choices[0]; t1.textContent = q.choices[1]; t2.textContent = q.choices[2]; t3.textContent = q.choices[3];
+
+      overlay.style.display = "flex";
+      running = false;
+    }
+    function closeQuiz(){ overlay.style.display = "none"; running = true; activeTerminal = null; }
+
+    function chooseAnswer(idx){
+      if(activeTerminal === null || answered) return;
+      answered = true;
+      const q = questions[activeTerminal];
+      const correct = q.correct;
+      const els = [c0,c1,c2,c3];
+      const term = terminals[activeTerminal];
+      const cx = term.x + term.w/2, cy = term.y + term.h/2;
+
+      if(idx === correct){
+        score += 10; done[activeTerminal]=true; doneCount += 1;
+        fbMain.innerHTML = `✅ <b>Benar!</b> (+10)`; fbExplain.textContent = q.explain;
+        els[idx].classList.add("correct");
+        spawnConfetti(cx, cy, true);
+      }else{
+        lives -= 1;
+        fbMain.innerHTML = `❌ <b>Belum tepat.</b> Nyawa −1`; fbExplain.textContent = `Hint: ${q.hint1}`;
+        els[idx].classList.add("wrong"); els[correct].classList.add("correct");
+        spawnConfetti(cx, cy, false);
+      }
+      feedback.style.display = "block";
+      setHUD();
+
+      if(lives <= 0){ closeQuiz(); showResult(); }
+      else if(doneCount === questions.length){ closeQuiz(); showResult(); }
+    }
+
+    btnHint.addEventListener("click", ()=>{
+      if(activeTerminal === null) return;
+      const q = questions[activeTerminal];
+      hintStage += 1;
+      hintText.textContent = (hintStage === 1) ? q.hint1 : q.hint2;
+    });
+    btnClose.addEventListener("click", ()=>closeQuiz());
+    btnNext.addEventListener("click", ()=>closeQuiz());
+    c0.addEventListener("click", ()=>chooseAnswer(0));
+    c1.addEventListener("click", ()=>chooseAnswer(1));
+    c2.addEventListener("click", ()=>chooseAnswer(2));
+    c3.addEventListener("click", ()=>chooseAnswer(3));
+
+    // Keyboard
+    window.addEventListener("keydown",(e)=>{
+      const k = e.key.toLowerCase();
+      if(k==="arrowup"||k==="w") keys.up=true;
+      if(k==="arrowdown"||k==="s") keys.down=true;
+      if(k==="arrowleft"||k==="a") keys.left=true;
+      if(k==="arrowright"||k==="d") keys.right=true;
+    });
+    window.addEventListener("keyup",(e)=>{
+      const k = e.key.toLowerCase();
+      if(k==="arrowup"||k==="w") keys.up=false;
+      if(k==="arrowdown"||k==="s") keys.down=false;
+      if(k==="arrowleft"||k==="a") keys.left=false;
+      if(k==="arrowright"||k==="d") keys.right=false;
+    });
+
+    // Touch controls
+    function bindHold(btn, onDown, onUp){
+      const down = (e)=>{ e.preventDefault(); onDown(); };
+      const up   = (e)=>{ e.preventDefault(); onUp(); };
+      btn.addEventListener("pointerdown", down);
+      btn.addEventListener("pointerup", up);
+      btn.addEventListener("pointercancel", up);
+      btn.addEventListener("pointerleave", up);
+    }
+    bindHold(document.getElementById("btnUp"),    ()=>keys.up=true,    ()=>keys.up=false);
+    bindHold(document.getElementById("btnDown"),  ()=>keys.down=true,  ()=>keys.down=false);
+    bindHold(document.getElementById("btnLeft"),  ()=>keys.left=true,  ()=>keys.left=false);
+    bindHold(document.getElementById("btnRight"), ()=>keys.right=true, ()=>keys.right=false);
+    document.getElementById("btnStop").addEventListener("click", ()=>{ keys.up=keys.down=keys.left=keys.right=false; });
+    document.getElementById("btnRestart").addEventListener("click", resetGame);
+
+    // Drawing helpers
+    function roundRect(x,y,w,h,r){
+      const rr = Math.min(r, w/2, h/2);
+      ctx.beginPath();
+      ctx.moveTo(x+rr,y);
+      ctx.arcTo(x+w,y,x+w,y+h,rr);
+      ctx.arcTo(x+w,y+h,x,y+h,rr);
+      ctx.arcTo(x,y+h,x,y,rr);
+      ctx.arcTo(x,y,x+w,y,rr);
+      ctx.closePath();
+    }
+
+    function drawClassroom(){
+      // wall color
+      ctx.fillStyle = "#f6f1e7";
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+
+      // floor (wood)
+      const floorTop = 300;
+      const grad = ctx.createLinearGradient(0,floorTop,0,canvas.height);
+      grad.addColorStop(0,"#f2d1a7");
+      grad.addColorStop(1,"#d7a672");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0,floorTop,canvas.width,canvas.height-floorTop);
+
+      // floor planks
+      ctx.save();
+      ctx.globalAlpha = 0.22;
+      for(let y=floorTop; y<canvas.height; y+=28){
+        ctx.strokeStyle = "rgba(0,0,0,0.18)";
+        ctx.beginPath();
+        ctx.moveTo(40,y);
+        ctx.lineTo(canvas.width-40,y);
+        ctx.stroke();
+      }
+      for(let x=60; x<canvas.width; x+=120){
+        ctx.strokeStyle = "rgba(0,0,0,0.10)";
+        ctx.beginPath();
+        ctx.moveTo(x,floorTop);
+        ctx.lineTo(x,canvas.height);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // chalkboard
+      const bx=220, by=78, bw=520, bh=150;
+      ctx.save();
+      ctx.fillStyle = "#1d5b3a";
+      ctx.strokeStyle = "rgba(0,0,0,0.35)";
+      ctx.lineWidth = 6;
+      roundRect(bx,by,bw,bh,14);
+      ctx.fill();
+      ctx.stroke();
+
+      // board frame
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = "#8b5a2b";
+      roundRect(bx-8,by-8,bw+16,bh+16,18);
+      ctx.stroke();
+
+      // board text
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.font = "bold 22px system-ui, sans-serif";
+      ctx.fillText("Bangun Datar: Segiempat", bx+22, by+40);
+      ctx.font = "16px system-ui, sans-serif";
+      ctx.fillText("Selesaikan 10 buku tugas → dapat skor!", bx+22, by+70);
+      ctx.fillText("Hint tersedia kalau lupa rumus 😊", bx+22, by+96);
+      ctx.restore();
+
+      // windows (left)
+      for(let i=0;i<2;i++){
+        const wx=70, wy=95 + i*120, ww=110, wh=90;
+        ctx.save();
+        ctx.fillStyle = "#cfe9ff";
+        ctx.strokeStyle = "rgba(0,0,0,0.22)";
+        ctx.lineWidth = 4;
+        roundRect(wx,wy,ww,wh,14); ctx.fill(); ctx.stroke();
+        ctx.globalAlpha = 0.6;
+        ctx.strokeStyle = "rgba(255,255,255,0.6)";
+        ctx.beginPath(); ctx.moveTo(wx+ww/2, wy+10); ctx.lineTo(wx+ww/2, wy+wh-10); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(wx+10, wy+wh/2); ctx.lineTo(wx+ww-10, wy+wh/2); ctx.stroke();
+        ctx.restore();
+      }
+
+      // teacher desk (front)
+      ctx.save();
+      ctx.fillStyle = "#b07a44";
+      ctx.strokeStyle = "rgba(0,0,0,0.22)";
+      ctx.lineWidth = 3;
+      roundRect(120,240,180,36,10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#8a5a2f";
+      roundRect(130,276,160,14,8); ctx.fill();
+      ctx.restore();
+    }
+
+    function draw(){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      drawClassroom();
+
+      // Draw desks (walls)
+      for(const w of walls){
+        // boundaries invisible-ish (we keep to block movement)
+        const isBoundary = (w.w===20 || w.h===20) && (w.x===40 || w.y===70 || w.y===470 || w.x===900);
+        if(isBoundary) continue;
+
+        // desk look
+        ctx.save();
+        ctx.fillStyle = "#b07a44";
+        ctx.strokeStyle = "rgba(0,0,0,0.25)";
+        ctx.lineWidth = 3;
+        roundRect(w.x,w.y,w.w,w.h,12); ctx.fill(); ctx.stroke();
+
+        // desk top highlight
+        ctx.globalAlpha = 0.18;
+        ctx.fillStyle = "#fff";
+        roundRect(w.x+6,w.y+6,w.w-12,14,8); ctx.fill();
+        ctx.restore();
+      }
+
+      // Terminals as books
+      for(const t of terminals){
+        const doneThis = done[t.id];
+        ctx.save();
+        // book cover
+        ctx.fillStyle = doneThis ? "#2ecc71" : "#ffca28";
+        ctx.strokeStyle = "rgba(0,0,0,0.25)";
+        ctx.lineWidth = 3;
+        roundRect(t.x,t.y,t.w,t.h,8); ctx.fill(); ctx.stroke();
+
+        // spine
+        ctx.fillStyle = "rgba(0,0,0,0.08)";
+        roundRect(t.x+4,t.y+4,8,t.h-8,6); ctx.fill();
+
+        // label
+        ctx.fillStyle = "rgba(0,0,0,0.75)";
+        ctx.font = "bold 13px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(t.id+1), t.x+t.w/2+4, t.y+t.h/2);
+
+        // check
+        ctx.font = "bold 14px system-ui, sans-serif";
+        ctx.fillText(doneThis ? "✓" : "?", t.x+t.w-10, t.y+10);
+
+        ctx.restore();
+      }
+
+      // Confetti
+      for(let i=confetti.length-1;i>=0;i--){
+        const p = confetti[i];
+        p.x += p.vx; p.y += p.vy; p.vy += p.g; p.life -= 1; p.a = Math.max(0, p.life/70);
+        if(p.life <= 0){ confetti.splice(i,1); continue; }
+        ctx.save();
+        ctx.globalAlpha = p.a;
+        ctx.fillStyle = `hsla(${p.hue}, 90%, 55%, ${p.a})`;
+        ctx.translate(p.x, p.y);
+        roundRect(-p.r, -p.r, p.r*2, p.r*2, 2.5);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Player as student head
+      player.bob += 0.10;
+      const bob = Math.sin(player.bob) * 1.2;
+
+      ctx.save();
+      // hair
+      ctx.fillStyle = "#3b2f2f";
+      ctx.beginPath(); ctx.arc(player.x, player.y + bob - 4, player.r+2, Math.PI, 0); ctx.fill();
+
+      // face
+      ctx.fillStyle = "#ffd6b0";
+      ctx.strokeStyle = "rgba(0,0,0,0.25)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(player.x, player.y + bob, player.r, 0, Math.PI*2);
+      ctx.fill(); ctx.stroke();
+
+      // eyes
+      ctx.fillStyle = "rgba(0,0,0,0.7)";
+      ctx.beginPath(); ctx.arc(player.x-5, player.y-3 + bob, 2, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(player.x+5, player.y-3 + bob, 2, 0, Math.PI*2); ctx.fill();
+      // smile
+      ctx.strokeStyle = "rgba(0,0,0,0.55)";
+      ctx.beginPath(); ctx.arc(player.x, player.y+4 + bob, 5, 0, Math.PI); ctx.stroke();
+      ctx.restore();
+
+      // Tip text
+      ctx.save();
+      ctx.fillStyle = "rgba(0,0,0,0.65)";
+      ctx.font = "14px system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("Tip: Dekati buku tugas bernomor untuk membuka soal.", 60, 40);
+      ctx.restore();
+
+      // End overlays
+      if(lives <= 0){
+        ctx.save();
+        ctx.fillStyle = "rgba(0,0,0,0.45)";
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 34px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Nyawa habis!", canvas.width/2, canvas.height/2 - 12);
+        ctx.font = "16px system-ui, sans-serif";
+        ctx.fillText("Klik Restart untuk coba lagi.", canvas.width/2, canvas.height/2 + 18);
+        ctx.restore();
+      } else if(doneCount === questions.length){
+        ctx.save();
+        ctx.fillStyle = "rgba(0,0,0,0.40)";
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 34px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Semua buku tugas selesai!", canvas.width/2, canvas.height/2 - 12);
+        ctx.font = "16px system-ui, sans-serif";
+        ctx.fillText("Scroll sedikit untuk lihat hasil.", canvas.width/2, canvas.height/2 + 18);
+        ctx.restore();
+      }
+    }
+
+    function update(){
+      requestAnimationFrame(update);
+      if(!running){ draw(); return; }
+
+      let vx = 0, vy = 0;
+      if(keys.up) vy -= 1;
+      if(keys.down) vy += 1;
+      if(keys.left) vx -= 1;
+      if(keys.right) vx += 1;
+      const mag = Math.hypot(vx,vy) || 1;
+      player.vx = (vx/mag) * player.speed;
+      player.vy = (vy/mag) * player.speed;
+
+      player.x += player.vx;
+      player.y += player.vy;
+
+      for(const w of walls){
+        if(circleRectCollide(player.x, player.y, player.r, w)) resolveCircleRect(player, w);
+      }
+
+      for(const t of terminals){
+        if(done[t.id]) continue;
+        const rect = {x:t.x, y:t.y, w:t.w, h:t.h};
+        if(circleRectCollide(player.x, player.y, player.r, rect)){ openQuiz(t.id); break; }
+      }
+
+      draw();
+    }
+
+    // init
+    setHUD();
+    update();
+  </script>
+</body>
+</html>
